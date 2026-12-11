@@ -1,0 +1,56 @@
+report:
+  output_file: "Отчет_тезисы.txt"
+  has_title_page: false
+
+page_setup:
+  enabled: true
+  paper_size: "A4"
+  orientation: "portrait"
+  margins_mm:
+    left:   { min: 20, max: 20 }
+    right:  { min: 20, max: 20 }
+    top:    { min: 20, max: 20 }
+    bottom: { min: 20, max: 20 }
+
+page_numbering:
+  enabled: true
+  mode: "forbidden"
+
+headings:
+  patterns:
+    - '^УДК\s+.*'
+    - '^Аннотация:.*'
+    - '^Ключевые слова:.*'
+    - '^Список используемой литературы\s*:?$'
+
+text_formatting:
+  enabled: true
+  allowed_fonts: ["Times New Roman"]
+  font_size_pt: { min: 12, max: 12 }
+  line_spacing: { min: 1.45, max: 1.55 }
+  first_line_indent_cm:
+    required: true
+    min: 1.2
+    max: 1.3
+  alignment: "justify"
+  require_black_color: true
+
+code_blocks:
+  enabled: false
+
+images:
+  enabled: true
+  align_center: true
+  caption_align_center: true
+  no_gap_before_caption: true
+  empty_lines_before: 1
+  empty_lines_after: 1
+  caption_patterns:
+    - '^Рисунок\s+\d+\s*[-–]\s*.+'
+  required_captions: []
+
+goal_and_conclusion:
+  enabled: false
+
+tables:
+  enabled: false

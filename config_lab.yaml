@@ -1,0 +1,89 @@
+report:
+  output_file: "Отчет.txt"
+  # под титульный лист
+  has_title_page: true
+  title_page_marker: "^ЦЕЛЬ РАБОТЫ$"
+
+headings:
+  patterns:
+    - '^ЦЕЛЬ РАБОТЫ\s*:?$'
+    - '^ЗАДАНИЕ\s+\d+.*'
+    - '^ВЫПОЛНЕНИЕ РАБОТЫ\s*:?$'
+    - '^ВЫВОД(Ы)?(\s+К\s+РАБОТЕ)?\s*:?$'
+    - '^(\d+\.?\s*)?Листинг.*'
+
+page_setup:
+  enabled: true
+  paper_size: "A4"
+  orientation: "portrait"
+  margins_mm:
+    left:   { min: 25, max: 35 }
+    right:  { min: 10, max: 20 }
+    top:    { min: 15, max: 25 }
+    bottom: { min: 15, max: 25 }
+
+page_numbering:
+  enabled: true
+  # required | required_except_first | forbidden
+  mode: "required_except_first"
+
+text_formatting:
+  enabled: true
+  allowed_fonts: ["Times New Roman"]
+  font_size_pt: { min: 14, max: 14 }
+  line_spacing: { min: 1.45, max: 1.55 }
+  paragraph_spacing_pt:
+    before: { min: 0, max: 0 }
+    after:  { min: 0, max: 0 }
+  first_line_indent_cm:
+  # можно выключить
+    required: true
+    min: 1.0
+    max: 1.5
+    # left | center | right | justify | null
+  alignment: "justify"
+  # для тезисов станет true
+  require_black_color: false
+
+code_blocks:
+  enabled: true
+  start_markers: ["Листинг", "Исходный код"]
+  allowed_fonts: ["Courier New", "Courier", "Consolas"]
+  font_size_pt: { min: 10, max: 14 }
+  # наличие листинга обязательно
+  require_at_least_one: true
+
+images:
+  enabled: true
+  align_center: true
+  caption_align_center: true
+  # между картинкой и подписью нет пустой строки
+  no_gap_before_caption: true
+  # 1 пустая строка перед картинкой
+  empty_lines_before: 1
+  # 1 пустая строка после подписи
+  empty_lines_after: 1
+  # regex под несколько форматов
+  caption_patterns:
+    - '^Рис\.\s+\d+\.\s+.+'
+    - '^Рисунок\s+\d+\s*[-–]\s*.+'
+    # картинки по словам
+  required_captions:
+    - name: "Результат работы программы"
+      keywords: ["результат работы", "тест", "вывод программы"]
+      min_count: 1
+    - name: "Блок-схема"
+      keywords: ["блок-схем"]
+      min_count: 1
+
+goal_and_conclusion:
+  enabled: true
+  goal_headers: ["ЦЕЛЬ РАБОТЫ"]
+  conclusion_headers: ["ВЫВОД", "ВЫВОД К РАБОТЕ", "ВЫВОДЫ"]
+  # Под запас около 80%
+  min_overlap_percent: 75 
+  max_exact_similarity: 98
+
+# In work
+tables:
+  enabled: false
