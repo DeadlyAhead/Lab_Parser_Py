@@ -141,11 +141,13 @@ def check_images(
 
             # 4.3. Проверка формата подписи по списку регулярок из конфига
             if caption_patterns and not any(p.match(cap_text) for p in caption_patterns):
+                hint = cfg.get("caption_format_hint")
+                suffix = f" (допустимо: {hint})" if hint else " допустимым форматам из настроек"
                 issues.append(
                     Issue(
                         page=cap_block.page,
                         rule_id="images.caption_format",
-                        message=f'Подпись "{cap_text}" не соответствует допустимым форматам из настроек',
+                        message=f'Подпись "{cap_text}" не соответствует формату{suffix}',
                     )
                 )
 

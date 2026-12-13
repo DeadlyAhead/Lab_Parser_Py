@@ -6,13 +6,15 @@ pip install python-docx pywin32 PyYAML nltk
 
 pip install -r requirements.txt
 
-## Запуск проверки лаб (Сохраняется в Отчет.txt)
+## Запуск проверки лаб
 
-python main.py "Название.docx" config_lab.yaml
+Лабораторные кладуться в папку input, после чего пишеться:
 
-## Проверка тезисов
+python main.py
 
-python main.py "Тезисы.docx" config_thesis.yaml
+В терминале пишется общее количество замечаний для конкретной лабораторной.
+Отчёты с ФИО кладуться в папку output
+
 
 ## Дополнительные параметры
 

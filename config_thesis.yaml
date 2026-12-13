@@ -1,6 +1,11 @@
 report:
   output_file: "Отчет_тезисы.txt"
   has_title_page: false
+  input_dir: "input"
+  output_dir: "output"
+  output_file: "Отчет.txt"
+  has_title_page: true
+  title_page_marker: "^ЦЕЛЬ РАБОТЫ$"
 
 page_setup:
   enabled: true

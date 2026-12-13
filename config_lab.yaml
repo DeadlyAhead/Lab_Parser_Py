@@ -3,6 +3,11 @@ report:
   # под титульный лист
   has_title_page: true
   title_page_marker: "^ЦЕЛЬ РАБОТЫ$"
+  input_dir: "input"
+  output_dir: "output"
+  output_file: "Отчет.txt"
+  has_title_page: true
+  title_page_marker: "^ЦЕЛЬ РАБОТЫ$"
 
 headings:
   patterns:
@@ -57,6 +62,7 @@ images:
   enabled: true
   align_center: true
   caption_align_center: true
+  caption_format_hint: "Рис. 1. Название или Рисунок 1 - Название"
   # между картинкой и подписью нет пустой строки
   no_gap_before_caption: true
   # 1 пустая строка перед картинкой
@@ -81,7 +87,8 @@ goal_and_conclusion:
   goal_headers: ["ЦЕЛЬ РАБОТЫ"]
   conclusion_headers: ["ВЫВОД", "ВЫВОД К РАБОТЕ", "ВЫВОДЫ"]
   # Под запас около 80%
-  min_overlap_percent: 75 
+  min_overlap_percent: 75
+  # Проверка на копипасту
   max_exact_similarity: 98
 
 # In work
