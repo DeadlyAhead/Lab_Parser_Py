@@ -1,4 +1,0 @@
-python-docx
-pywin32
-PyYAML
-nltk
