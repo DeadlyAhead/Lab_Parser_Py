@@ -1,4 +1,4 @@
-import os
+import os, re
 from typing import Tuple
 
 from docx import Document
@@ -8,6 +8,10 @@ from docx.table import Table
 from docx.text.paragraph import Paragraph
 
 from models import DocBlock, LoadedDocument
+
+_CODE_TABLE_RE = re.compile(
+    r'("""|\'\'\'|\b(?:def|import|from|for|while|if|elif|print|input)\b)'
+)
 
 # Const MS Word COM API
 WD_COLLAPSE_START = 1
@@ -70,7 +74,12 @@ def _get_pages_via_word(docx_path: str) -> Tuple[list[int], list[int], int]:
 
 
 def _has_image(p_element) -> bool:
-    """Проверяет наличие растровых картинок, фигур и VML-объектов в абзаце."""
+    """Проверяет наличие именно растровых/векторных картинок, не путая с текстовой рамкой (TextBox)."""
+    if p_element.xpath('.//*[local-name()="blip" or local-name()="imagedata"]'):
+        return True
+    # Для drawing/pict с txbxContent будет текстовым полем
+    if p_element.xpath('.//*[local-name()="txbxContent"]'):
+        return False
     return bool(p_element.xpath('.//*[local-name()="drawing" or local-name()="pict"]'))
 
 
@@ -111,10 +120,22 @@ def load_document(docx_path: str, use_word: bool = True) -> LoadedDocument:
     t_idx = 0
     xml_page = 1
 
-    for idx, child in enumerate(doc.element.body.iterchildren()):
+    block_idx = 0
+
+    for child in doc.element.body.iterchildren():
         if isinstance(child, CT_P):
             para = Paragraph(child, doc._body)
             text = para.text
+            txbx = child.xpath('.//*[local-name()="txbxContent"]')
+            if txbx:
+                txbx_lines = [
+                    "".join(p.xpath('.//*[local-name()="t"]/text()'))
+                    for p in txbx[0].xpath('./*[local-name()="p"]')
+                ]
+                txbx_text = "\n".join(line for line in txbx_lines if line.strip())
+                if txbx_text:
+                    text = f"{text}\n{txbx_text}".strip() if text.strip() else txbx_text
+
             has_img = _has_image(child)
             has_math = _has_formula(child)
             is_empty = (not text.strip()) and (not has_img) and (not has_math)
@@ -128,7 +149,7 @@ def load_document(docx_path: str, use_word: bool = True) -> LoadedDocument:
 
             blocks.append(
                 DocBlock(
-                    index=idx,
+                    index=block_idx,
                     kind="paragraph",
                     page=page,
                     text=text,
@@ -138,6 +159,7 @@ def load_document(docx_path: str, use_word: bool = True) -> LoadedDocument:
                     is_empty=is_empty,
                 )
             )
+            block_idx += 1
             p_idx += 1
 
         elif isinstance(child, CT_Tbl):
@@ -147,14 +169,43 @@ def load_document(docx_path: str, use_word: bool = True) -> LoadedDocument:
             else:
                 page = xml_page
 
-            blocks.append(
-                DocBlock(
-                    index=idx,
-                    kind="table",
-                    page=page,
-                    table=tbl,
+            # Таблица с кодом
+            is_code_box = False
+            if len(tbl.rows) == 1 and len(tbl.columns) == 1:
+                cell = tbl.cell(0, 0)
+                cell_text = "\n".join(p.text for p in cell.paragraphs).strip()
+                if cell_text and _CODE_TABLE_RE.search(cell_text):
+                    is_code_box = True
+                    for para in cell.paragraphs:
+                        p_text = para.text
+                        has_img = _has_image(para._element)
+                        has_math = _has_formula(para._element)
+                        is_empty = (not p_text.strip()) and (not has_img) and (not has_math)
+                        blocks.append(
+                            DocBlock(
+                                index=block_idx,
+                                kind="paragraph",
+                                page=page,
+                                text=p_text,
+                                paragraph=para,
+                                has_image=has_img,
+                                has_formula=has_math,
+                                is_empty=is_empty,
+                                in_code_box=True,
+                            )
+                        )
+                        block_idx += 1
+
+            if not is_code_box:
+                blocks.append(
+                    DocBlock(
+                        index=block_idx,
+                        kind="table",
+                        page=page,
+                        table=tbl,
+                    )
                 )
-            )
+                block_idx += 1
             t_idx += 1
 
     if pagination_source != "word":
@@ -167,3 +218,4 @@ def load_document(docx_path: str, use_word: bool = True) -> LoadedDocument:
         total_pages=total_pages,
         pagination_source=pagination_source,
     )
+

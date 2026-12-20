@@ -1,11 +1,10 @@
+dictionaries_file: "dictionaries.yaml"
+
 report:
-  output_file: "Отчет.txt"
-  # под титульный лист
-  has_title_page: true
-  title_page_marker: "^ЦЕЛЬ РАБОТЫ$"
   input_dir: "input"
   output_dir: "output"
   output_file: "Отчет.txt"
+  # под титульный лист
   has_title_page: true
   title_page_marker: "^ЦЕЛЬ РАБОТЫ$"
 
@@ -16,6 +15,8 @@ headings:
     - '^ВЫПОЛНЕНИЕ РАБОТЫ\s*:?$'
     - '^ВЫВОД(Ы)?(\s+К\s+РАБОТЕ)?\s*:?$'
     - '^(\d+\.?\s*)?Листинг.*'
+    - '^\d+\.\d+\.?\s+[А-ЯЁA-Z0-9№\s\.\-–]+$'
+    - '^ЛАБОРАТОРНАЯ\s+РАБОТА.*'
 
 page_setup:
   enabled: true
@@ -57,6 +58,9 @@ code_blocks:
   font_size_pt: { min: 10, max: 14 }
   # наличие листинга обязательно
   require_at_least_one: true
+  fatal_if_missing: true
+  require_listing_header: true
+  require_docstring: true
 
 images:
   enabled: true
@@ -71,16 +75,16 @@ images:
   empty_lines_after: 1
   # regex под несколько форматов
   caption_patterns:
-    - '^Рис\.\s+\d+\.\s+.+'
-    - '^Рисунок\s+\d+\s*[-–]\s*.+'
-    # картинки по словам
+    - '^Рис\.\s*(?:П\.)?\d+[\.\s]*[-–]?\s+.+'
+    - '^Рисунок\s+\d+[\.\s]*[-–]?\s+.+'
+    # картинки по словам из словаря
   required_captions:
-    - name: "Результат работы программы"
-      keywords: ["результат работы", "тест", "вывод программы"]
+    - type: "program_result"
       min_count: 1
-    - name: "Блок-схема"
-      keywords: ["блок-схем"]
+      fatal: false
+    - type: "flowchart"
       min_count: 1
+      fatal: true
 
 goal_and_conclusion:
   enabled: true

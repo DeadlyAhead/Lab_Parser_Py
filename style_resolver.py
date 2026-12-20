@@ -226,19 +226,19 @@ class StyleResolver:
     def get_first_line_indent_cm(self, paragraph: Paragraph) -> float:
         pf = paragraph.paragraph_format
         if pf.first_line_indent is not None:
-            return round(pf.first_line_indent.cm, 2)
+            return round(pf.first_line_indent.cm, 2) + 0.0
 
         for st in self._iter_style_chain(paragraph.style):
             if st.paragraph_format.first_line_indent is not None:
-                return round(st.paragraph_format.first_line_indent.cm, 2)
+                return round(st.paragraph_format.first_line_indent.cm, 2) + 0.0
 
         ind = _first_xpath(self._default_ppr, './*[local-name()="ind"]')
         first_line = _local_attr(ind, "firstLine")
         if first_line and first_line.lstrip("-").isdigit():
-            return round(int(first_line) / TWIPS_PER_CM, 2)
+            return round(int(first_line) / TWIPS_PER_CM, 2) + 0.0
         hanging = _local_attr(ind, "hanging")
         if hanging and hanging.isdigit():
-            return round(-int(hanging) / TWIPS_PER_CM, 2)
+            return round(-int(hanging) / TWIPS_PER_CM, 2) + 0.0
 
         return 0.0
 

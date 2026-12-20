@@ -1,0 +1,26 @@
+headers:
+  goal:        ["цель", "цели"]
+  conclusion:  ["вывод", "заключен"]
+  task:        ["задан", "задач"]
+  execution:   ["выполнен", "ход работ"]
+  listing:     ["листинг", "исходн", "код программ"]
+  appendix:    ["приложен"]
+
+image_types:
+  program_result:
+    name: "Скриншот программы / результатов работы"
+    keywords: ["результат", "программ", "листинг", "редактор", "скрин", "тест", "выполнен", "работ"]
+  flowchart:
+    name: "Блок-схема"
+    keywords: ["блок-схем", "блок схем", "алгоритм"]
+
+required_headers:
+  - key: "goal"
+    name: "Цель работы"
+    fatal: true
+  - key: "conclusion"
+    name: "Вывод"
+    fatal: true
+  - key: "execution"
+    name: "Выполнение работы"
+    fatal: false

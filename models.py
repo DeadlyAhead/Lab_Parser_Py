@@ -18,6 +18,7 @@ class DocBlock:
     has_image: bool = False
     has_formula: bool = False
     is_empty: bool = False
+    in_code_box: bool = False
 
 
 @dataclass
@@ -27,6 +28,7 @@ class Issue:
     # None к общим требованиям
     page: int | None = None
     rule_id: str = ""
+    severity: Literal["error", "fatal"] = "error"
 
 
 @dataclass

@@ -20,7 +20,7 @@ from rules.text_format import check_text_format
 from style_resolver import StyleResolver
 
 LAB_NUM_RE = re.compile(
-    r"лабораторная\s+работа\s*(?:№|N|#)?\s*([\d]+(?:[.,-]\d+)?)",
+    r"(?:лабораторн(?:ая|ые)\s+работ[аы]|практическ(?:ое|ие)\s+заняти[ея])\s*(?:№|N|#)?\s*([\d]+(?:[.,-]\d+)?)",
     re.IGNORECASE,
 )
 PERFORMED_RE = re.compile(r"выполнил[аи]?\s*:?", re.IGNORECASE)
@@ -29,7 +29,7 @@ TITLE_STOP_RE = re.compile(
     re.IGNORECASE,
 )
 GROUP_PREFIX_RE = re.compile(
-    r"(?:студент(?:ка)?\s*)?(?:групп[аы]|гр\.?)\s*[:№]?\s*[а-яА-ЯёЁa-zA-Z0-9_-]+",
+    r"(?:(?:студент(?:ка)?|ст\.?)\s*)?(?:групп[аы]|гр\.?)\s*[:№]?\s*[а-яА-ЯёЁa-zA-Z0-9_-]+",
     re.IGNORECASE,
 )
 
@@ -45,7 +45,21 @@ def load_config(config_path: Path) -> dict[str, Any]:
     if not config_path.exists():
         raise FileNotFoundError(f"Файл настроек не найден: {config_path}")
     with config_path.open("r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+        cfg = yaml.safe_load(f) or {}
+
+    dict_rel = cfg.get("dictionaries_file")
+    if dict_rel:
+        dict_path = (config_path.parent / dict_rel).resolve()
+        if dict_path.exists():
+            with dict_path.open("r", encoding="utf-8") as df:
+                cfg["_dictionaries"] = yaml.safe_load(df) or {}
+        else:
+            print(f"[Предупреждение] Файл словарей не найден: {dict_path}")
+            cfg["_dictionaries"] = {}
+    else:
+        cfg["_dictionaries"] = {}
+
+    return cfg
 
 
 def _sanitize_part(text: str, max_len: int = 40) -> str:
@@ -57,13 +71,23 @@ def _sanitize_part(text: str, max_len: int = 40) -> str:
 
 def extract_title_meta(doc: LoadedDocument, roles: dict[int, str]) -> tuple[str | None, str | None]:
     """Извлечение с титульной страницы."""
-    title_lines = [
-        b.text.strip()
-        for b in doc.blocks
-        if b.kind == "paragraph"
-        and (roles.get(b.index) == "title" or b.page == 1)
-        and b.text.strip()
-    ]
+    title_lines: list[str] = []
+    for b in doc.blocks:
+        if not (roles.get(b.index) == "title" or b.page == 1):
+            continue
+        if b.kind == "paragraph" and b.text.strip():
+            title_lines.append(b.text.strip())
+        elif b.kind == "table" and b.table is not None:
+            seen_cells: set[int] = set()
+            for row in b.table.rows:
+                for cell in row.cells:
+                    tc_id = id(cell._tc)
+                    if tc_id in seen_cells:
+                        continue
+                    seen_cells.add(tc_id)
+                    for p in cell.paragraphs:
+                        if p.text.strip():
+                            title_lines.append(p.text.strip())
 
     lab_num: str | None = None
     for line in title_lines:
@@ -81,7 +105,7 @@ def extract_title_meta(doc: LoadedDocument, roles: dict[int, str]) -> tuple[str 
                     break
                 part = PERFORMED_RE.sub("", sub)
                 part = GROUP_PREFIX_RE.sub("", part)
-                part = re.sub(r"\bстудент(?:ка)?\b", "", part, flags=re.IGNORECASE)
+                part = re.sub(r"\b(?:студент(?:ка)?|ст\.)\b", "", part, flags=re.IGNORECASE)
                 part = part.strip(" :;,—-")
                 if part:
                     candidates.append(part)

@@ -23,8 +23,8 @@ def check_code_blocks(
     min_size = size_cfg.get("min")
     max_size = size_cfg.get("max")
     require_one = bool(cfg.get("require_at_least_one", False))
+    fatal_missing = bool(cfg.get("fatal_if_missing", True))
 
-    code_lines_count = 0
     bad_fonts_by_page: dict[int, set[str]] = defaultdict(set)
     bad_sizes_by_page: dict[int, set[float]] = defaultdict(set)
 
@@ -32,7 +32,6 @@ def check_code_blocks(
         if roles.get(block.index) != "code" or block.paragraph is None:
             continue
 
-        code_lines_count += 1
         para = block.paragraph
 
         for run in para.runs:
@@ -52,15 +51,6 @@ def check_code_blocks(
                     too_large = max_size is not None and size_pt > (max_size + 0.1)
                     if too_small or too_large:
                         bad_sizes_by_page[block.page].add(size_pt)
-
-    if require_one and code_lines_count == 0:
-        issues.append(
-            Issue(
-                page=None,
-                rule_id="code.missing",
-                message="В документе не найден листинг кода программы",
-            )
-        )
 
     for page, fonts in sorted(bad_fonts_by_page.items()):
         issues.append(
@@ -86,5 +76,71 @@ def check_code_blocks(
                 ),
             )
         )
+
+    listings: list[list[int]] = []
+    current: list[int] = []
+
+    for idx, b in enumerate(doc.blocks):
+        role = roles.get(b.index)
+        if role == "code":
+            current.append(idx)
+        elif role == "empty" and current:
+            # пустая строка внутри кода не разрывает листинг
+            continue
+        else:
+            if current:
+                listings.append(current)
+                current = []
+    if current:
+        listings.append(current)
+
+    # Проверка блока кода по ключевым моментам
+    if require_one and not listings:
+        issues.append(
+            Issue(
+                page=None,
+                severity="fatal" if fatal_missing else "error",
+                rule_id="code.missing",
+                message="В документе отсутствует листинг кода программы",
+            )
+        )
+
+    require_header = bool(cfg.get("require_listing_header", True))
+    require_docblock = bool(cfg.get("require_docstring", True))
+
+    for num, block_indices in enumerate(listings, start=1):
+        first_idx = block_indices[0]
+        start_page = doc.blocks[first_idx].page
+
+        # Проверка заголовка "Листинг
+        if require_header:
+            has_header = False
+            k = first_idx - 1
+            while k >= 0 and roles.get(doc.blocks[k].index) in ("empty", "link"):
+                k -= 1
+            if k >= 0 and roles.get(doc.blocks[k].index) == "code_marker":
+                has_header = True
+
+            if not has_header:
+                issues.append(
+                    Issue(
+                        page=start_page,
+                        rule_id="code.missing_header",
+                        message=f"Листинг №{num}: отсутствует заголовок «Листинг» перед кодом программы",
+                    )
+                )
+
+        # Проверка блока документирования (""" или ''') в начале листинга
+        if require_docblock:
+            head_texts = [doc.blocks[i].text.strip() for i in block_indices[:5]]
+            has_doc = any('"""' in t or "'''" in t for t in head_texts)
+            if not has_doc:
+                issues.append(
+                    Issue(
+                        page=start_page,
+                        rule_id="code.missing_docstring",
+                        message=f"Листинг №{num}: отсутствует блок документирования (\"\"\" ... \"\"\")",
+                    )
+                )
 
     return issues

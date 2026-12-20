@@ -24,16 +24,26 @@ def write_report(
     # True -> "Титульная страница", затем "1 страница"; False -> "Титульная страница", затем "2 страница"
     zero_based = bool(report_cfg.get("number_from_one_after_title", False))
 
+    fatal_issues: list[Issue] = []
     general_issues: list[Issue] = []
     by_page: dict[int, list[Issue]] = defaultdict(list)
 
     for issue in issues:
-        if issue.page is None:
+        if issue.severity == "fatal":
+            fatal_issues.append(issue)
+        elif issue.page is None:
             general_issues.append(issue)
         else:
             by_page[issue.page].append(issue)
 
     lines: list[str] = []
+
+    if fatal_issues:
+        lines.append("КРИТИЧЕСКИЕ ОШИБКИ (требуется доработка):")
+        for err in fatal_issues:
+            page_hint = f" (стр. {err.page})" if err.page is not None else ""
+            lines.append(f"- {err.message}{page_hint}")
+        lines.append("")
 
     if general_issues:
         lines.append("Общие требования к документу:")

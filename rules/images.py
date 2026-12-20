@@ -36,6 +36,7 @@ def check_images(
         re.compile(p) for p in cfg.get("caption_patterns", [])
     ]
     required_captions = cfg.get("required_captions", [])
+    dict_image_types = config.get("_dictionaries", {}).get("image_types", {})
 
     found_captions: list[str] = []
     i = 0
@@ -47,7 +48,12 @@ def check_images(
 
         # 1. Склейка подряд идущих абзацев с картинками в одну группу
         group_start = i
-        while i + 1 < n and roles.get(blocks[i + 1].index) == "image":
+        while (
+            i + 1 < n
+            and roles.get(blocks[i + 1].index) == "image"
+            and not blocks[i].text.strip()
+            and not blocks[i + 1].text.strip()
+        ):
             i += 1
         group_end = i
 
@@ -98,6 +104,21 @@ def check_images(
                             ),
                         )
                     )
+        inline_text = last_img.text.strip()
+        if inline_text and re.search(r"(рис\.?|рисунок)\s*\d*", inline_text, re.IGNORECASE):
+            found_captions.append(inline_text)
+            issues.append(
+                Issue(
+                    page=last_img.page,
+                    rule_id="images.inline_caption",
+                    message=(
+                        f'Подпись "{inline_text[:55]}" находится в одном абзаце с рисунком '
+                        f'(перенесите её на новую строку через Enter, а не Shift+Enter)'
+                    ),
+                )
+            )
+            i = group_end + 1
+            continue
 
         # 4. Поиск подписи после группы картинок
         gap_count = 0
@@ -197,9 +218,14 @@ def check_images(
     # 5. Обязательные картинки по ключевым словам
     captions_lower = [c.lower() for c in found_captions]
     for req in required_captions:
-        name = req.get("name", "Обязательный рисунок")
-        keywords = [kw.lower() for kw in req.get("keywords", [])]
+        type_key = req.get("type")
+        dict_entry = dict_image_types.get(type_key, {}) if type_key else {}
+
+        name = req.get("name") or dict_entry.get("name", "Обязательный рисунок")
+        raw_keywords = req.get("keywords") or dict_entry.get("keywords", [])
+        keywords = [kw.lower() for kw in raw_keywords]
         min_count = int(req.get("min_count", 1))
+        is_fatal = bool(req.get("fatal", False))
 
         matched = sum(
             1 for cap in captions_lower if any(kw in cap for kw in keywords)
@@ -208,6 +234,7 @@ def check_images(
             issues.append(
                 Issue(
                     page=None,
+                    severity="fatal" if is_fatal else "error",
                     rule_id="images.required_missing",
                     message=(
                         f'Не найдено достаточного количества рисунков типа "{name}" '
