@@ -9,9 +9,19 @@ from docx.text.paragraph import Paragraph
 
 from models import DocBlock, LoadedDocument
 
-_CODE_TABLE_RE = re.compile(
-    r'("""|\'\'\'|\b(?:def|import|from|for|while|if|elif|print|input)\b)'
+_CODE_TABLE_STRONG_RE = re.compile(
+    r'("""|\'\'\'|\b(?:def|import|from|elif|print|input)\s*[\(\w]|for\s+\w+\s+in\s+|while\s+.+:)'
 )
+
+
+def _iter_body_elements(container):
+    """Проходит по элементам документа, разворачивая контейнеры Word (w:sdt)."""
+    for child in container.iterchildren():
+        if child.tag.endswith("}sdt"):
+            for content in child.xpath('./*[local-name()="sdtContent"]'):
+                yield from _iter_body_elements(content)
+        else:
+            yield child
 
 # Const MS Word COM API
 WD_COLLAPSE_START = 1
@@ -122,7 +132,7 @@ def load_document(docx_path: str, use_word: bool = True) -> LoadedDocument:
 
     block_idx = 0
 
-    for child in doc.element.body.iterchildren():
+    for child in _iter_body_elements(doc.element.body):
         if isinstance(child, CT_P):
             para = Paragraph(child, doc._body)
             text = para.text
@@ -169,32 +179,43 @@ def load_document(docx_path: str, use_word: bool = True) -> LoadedDocument:
             else:
                 page = xml_page
 
-            # Таблица с кодом
+            # Таблица-рамка с кодом на распаковку
             is_code_box = False
-            if len(tbl.rows) == 1 and len(tbl.columns) == 1:
-                cell = tbl.cell(0, 0)
-                cell_text = "\n".join(p.text for p in cell.paragraphs).strip()
-                if cell_text and _CODE_TABLE_RE.search(cell_text):
+            if len(tbl.columns) <= 2:
+                unique_cells = []
+                seen_tc: set[int] = set()
+                for row in tbl.rows:
+                    for cell in row.cells:
+                        tc_id = id(cell._tc)
+                        if tc_id not in seen_tc:
+                            seen_tc.add(tc_id)
+                            unique_cells.append(cell)
+
+                full_text = "\n".join(
+                    p.text for c in unique_cells for p in c.paragraphs
+                ).strip()
+                if full_text and len(_CODE_TABLE_STRONG_RE.findall(full_text)) >= 2:
                     is_code_box = True
-                    for para in cell.paragraphs:
-                        p_text = para.text
-                        has_img = _has_image(para._element)
-                        has_math = _has_formula(para._element)
-                        is_empty = (not p_text.strip()) and (not has_img) and (not has_math)
-                        blocks.append(
-                            DocBlock(
-                                index=block_idx,
-                                kind="paragraph",
-                                page=page,
-                                text=p_text,
-                                paragraph=para,
-                                has_image=has_img,
-                                has_formula=has_math,
-                                is_empty=is_empty,
-                                in_code_box=True,
+                    for cell in unique_cells:
+                        for para in cell.paragraphs:
+                            p_text = para.text
+                            has_img = _has_image(para._element)
+                            has_math = _has_formula(para._element)
+                            is_empty = (not p_text.strip()) and (not has_img) and (not has_math)
+                            blocks.append(
+                                DocBlock(
+                                    index=block_idx,
+                                    kind="paragraph",
+                                    page=page,
+                                    text=p_text,
+                                    paragraph=para,
+                                    has_image=has_img,
+                                    has_formula=has_math,
+                                    is_empty=is_empty,
+                                    in_code_box=True,
+                                )
                             )
-                        )
-                        block_idx += 1
+                            block_idx += 1
 
             if not is_code_box:
                 blocks.append(

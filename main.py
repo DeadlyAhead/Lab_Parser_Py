@@ -134,12 +134,13 @@ def build_report_filename(docx_path: Path, fio: str | None, lab_num: str | None)
 def run_checks(doc: LoadedDocument, config: dict[str, Any]) -> tuple[list[Issue], dict[int, str]]:
     resolver = StyleResolver(doc.docx)
     roles = classify_blocks(doc, config, resolver)
+    fio, _ = extract_title_meta(doc, roles)
 
     issues: list[Issue] = []
     issues.extend(check_page_setup(doc, config))
     issues.extend(check_page_numbering(doc, config))
     issues.extend(check_text_format(doc, config, resolver, roles))
-    issues.extend(check_code_blocks(doc, config, resolver, roles))
+    issues.extend(check_code_blocks(doc, config, resolver, roles, title_fio=fio))
     issues.extend(check_images(doc, config, resolver, roles))
     issues.extend(check_goal_and_conclusion(doc, config, roles))
     return issues, roles

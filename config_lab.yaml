@@ -61,6 +61,12 @@ code_blocks:
   fatal_if_missing: true
   require_listing_header: true
   require_docstring: true
+  # пустые строки внутри блока док (0 - выкл)
+  min_docstring_empty_lines: 2
+  # Фамилия с титутльника с блока док
+  check_docstring_surname: true
+  # пустая строка перед комментариями
+  require_empty_line_before_comment: true
 
 images:
   enabled: true
